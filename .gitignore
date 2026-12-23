@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
