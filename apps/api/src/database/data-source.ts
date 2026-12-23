@@ -1,4 +1,3 @@
-
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { config } from 'dotenv';
@@ -26,4 +25,3 @@ export const AppDataSource = new DataSource({
   migrationsRun: false,
   logging: process.env.NODE_ENV === 'development',
 });
-

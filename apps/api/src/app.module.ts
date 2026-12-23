@@ -6,6 +6,7 @@ import { createObserveModule } from '@nestjs/observe';
 
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+
 import { UsersModule } from './modules/users/users.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { SellersModule } from './modules/sellers/sellers.module.js';
@@ -15,9 +16,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
 @Module({
   imports: [
     // Variables de entorno
-    UsersModule,
-    RolesModule,
-    SellersModule,
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
@@ -46,17 +44,16 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       }),
     }),
 
-    // Telemetría opcional de NestJS
+    // Telemetría opcional
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? 'YOUR_APP_KEY',
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'api',
     }),
 
+    // Módulos funcionales
     UsersModule,
-
     RolesModule,
-
     SellersModule,
   ],
   controllers: [AppController],

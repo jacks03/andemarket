@@ -1,4 +1,3 @@
-
 import {
   Column,
   CreateDateColumn,
@@ -12,10 +11,7 @@ import {
 
 import { User } from '../../users/entities/user.entity.js';
 
-export type SellerApplicationStatus =
-  | 'PENDING'
-  | 'APPROVED'
-  | 'REJECTED';
+export type SellerApplicationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 
 @Entity('seller_applications')
 @Index('idx_seller_applications_status', ['status'])
@@ -24,6 +20,7 @@ export class SellerApplication {
   id: string;
 
   @ManyToOne(() => User, {
+    nullable: false,
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'user_id' })
@@ -58,8 +55,9 @@ export class SellerApplication {
   phone: string | null;
 
   @Column({
-    type: 'varchar',
-    length: 20,
+    type: 'enum',
+    enum: ['PENDING', 'APPROVED', 'REJECTED'],
+    enumName: 'seller_application_status_enum',
     default: 'PENDING',
   })
   status: SellerApplicationStatus;

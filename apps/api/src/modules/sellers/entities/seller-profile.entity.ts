@@ -17,6 +17,7 @@ export class SellerProfile {
   id: string;
 
   @OneToOne(() => User, {
+    nullable: false,
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'user_id' })
