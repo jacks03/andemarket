@@ -108,4 +108,38 @@ export class UsersService {
       throw error;
     }
   }
+  async findByEmailForAuth(email: string) {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  // Recuperar el usuario incluyendo el hash protegido.
+  const user = await this.dataSource
+    .getRepository(User)
+    .createQueryBuilder('user')
+    .addSelect('user.passwordHash')
+    .where('user.email = :email', {
+      email: normalizedEmail,
+    })
+    .getOne();
+
+  if (!user) {
+    return null;
+  }
+
+  // Recuperar los roles asignados al usuario.
+  const userRoles = await this.dataSource
+    .getRepository(UserRole)
+    .find({
+      where: {
+        userId: user.id,
+      },
+      relations: {
+        role: true,
+      },
+    });
+
+  return {
+    user,
+    roles: userRoles.map((userRole) => userRole.role.name),
+  };
+}
 }
