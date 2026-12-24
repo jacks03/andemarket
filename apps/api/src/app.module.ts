@@ -10,6 +10,7 @@ import { AppService } from './app.service.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { SellersModule } from './modules/sellers/sellers.module.js';
+import { AuthModule } from './modules/auth/auth.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -55,6 +56,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UsersModule,
     RolesModule,
     SellersModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],
