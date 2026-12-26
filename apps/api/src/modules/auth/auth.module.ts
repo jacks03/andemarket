@@ -13,15 +13,17 @@ import { AuthService } from './auth.service.js';
 
 @Module({
   imports: [
+    ConfigModule,
     UsersModule,
-
     TypeOrmModule.forFeature([RefreshSession]),
 
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.getOrThrow<string>('JWT_ACCESS_SECRET'),
+        secret: configService.getOrThrow<string>(
+          'JWT_ACCESS_SECRET',
+        ),
         signOptions: {
           expiresIn: configService.getOrThrow<string>(
             'JWT_ACCESS_EXPIRES_IN',

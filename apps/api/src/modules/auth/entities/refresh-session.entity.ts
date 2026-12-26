@@ -12,6 +12,7 @@ import { User } from '../../users/entities/user.entity.js';
 
 @Entity('refresh_sessions')
 @Index('idx_refresh_sessions_user_id', ['user'])
+@Index('idx_refresh_sessions_family_id', ['familyId'])
 export class RefreshSession {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -29,6 +30,12 @@ export class RefreshSession {
     unique: true,
   })
   tokenId: string;
+
+  @Column({
+    name: 'family_id',
+    type: 'uuid',
+  })
+  familyId: string;
 
   @Column({
     name: 'token_hash',
