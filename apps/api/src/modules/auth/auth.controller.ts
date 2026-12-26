@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -24,9 +23,10 @@ import { LoginDto } from './dto/login.dto.js';
 
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 
-import type {
-  AuthenticatedRequest,
-} from './guards/jwt-auth.guard.js';
+import { RolesGuard } from '../roles/guards/roles.guard.js';
+import { Roles } from '../roles/decorators/roles.decorator.js';
+
+import type { AuthenticatedRequest } from './guards/jwt-auth.guard.js';
 
 const REFRESH_COOKIE_NAME = 'andemarket_refresh';
 
@@ -40,9 +40,7 @@ export class AuthController {
   private getCookieOptions() {
     return {
       httpOnly: true,
-      secure:
-        this.configService.get<string>('NODE_ENV') ===
-        'production',
+      secure: this.configService.get<string>('NODE_ENV') === 'production',
       sameSite: 'lax' as const,
       path: '/auth',
       maxAge: 7 * 24 * 60 * 60 * 1000,
@@ -57,17 +55,13 @@ export class AuthController {
       .replace(/\/$/, '');
 
     if (origin !== frontendUrl) {
-      throw new ForbiddenException(
-        'Origen de solicitud no autorizado.',
-      );
+      throw new ForbiddenException('Origen de solicitud no autorizado.');
     }
   }
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  async register(
-    @Body() registerDto: RegisterDto,
-  ) {
+  async register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
   }
 
@@ -98,8 +92,7 @@ export class AuthController {
   ) {
     this.validateOrigin(request);
 
-    const refreshToken =
-      request.cookies?.[REFRESH_COOKIE_NAME];
+    const refreshToken = request.cookies?.[REFRESH_COOKIE_NAME];
 
     if (!refreshToken) {
       throw new UnauthorizedException(
@@ -115,10 +108,7 @@ export class AuthController {
       this.getCookieOptions(),
     );
 
-    const {
-      refreshToken: newRefreshToken,
-      ...publicResult
-    } = result;
+    const { refreshToken: newRefreshToken, ...publicResult } = result;
 
     return publicResult;
   }
@@ -131,15 +121,11 @@ export class AuthController {
   ) {
     this.validateOrigin(request);
 
-    const refreshToken =
-      request.cookies?.[REFRESH_COOKIE_NAME];
+    const refreshToken = request.cookies?.[REFRESH_COOKIE_NAME];
 
     await this.authService.logout(refreshToken);
 
-    response.clearCookie(
-      REFRESH_COOKIE_NAME,
-      this.getCookieOptions(),
-    );
+    response.clearCookie(REFRESH_COOKIE_NAME, this.getCookieOptions());
 
     return {
       message: 'Sesión cerrada correctamente.',
@@ -148,11 +134,17 @@ export class AuthController {
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
-  getProfile(
-    @Req() request: AuthenticatedRequest,
-  ) {
+  getProfile(@Req() request: AuthenticatedRequest) {
     return {
       user: request.user,
+    };
+  }
+  @Get('admin-test')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMIN')
+  adminTest() {
+    return {
+      message: 'Acceso autorizado para ADMIN.',
     };
   }
 }
