@@ -11,6 +11,8 @@ import { RolesModule } from './modules/roles/roles.module.js';
 import { SellersModule } from './modules/sellers/sellers.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 
+import { CategoriesModule } from './modules/categories/categories.module.js';
+
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -36,8 +38,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         autoLoadEntities: true,
         synchronize: false,
 
-        logging:
-          configService.get<string>('NODE_ENV') === 'development',
+        logging: configService.get<string>('NODE_ENV') === 'development',
 
         retryAttempts: 5,
         retryDelay: 3000,
@@ -56,6 +57,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     RolesModule,
     SellersModule,
     AuthModule,
+    CategoriesModule,
   ],
   controllers: [AppController],
   providers: [AppService],
