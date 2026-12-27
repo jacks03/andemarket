@@ -3,4 +3,5 @@ export enum ProductStatus {
   ACTIVE = 'ACTIVE',
   INACTIVE = 'INACTIVE',
   REJECTED = 'REJECTED',
+  ARCHIVED = 'ARCHIVED',
 }

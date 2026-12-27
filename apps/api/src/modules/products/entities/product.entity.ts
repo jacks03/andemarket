@@ -1,4 +1,3 @@
-
 import {
   Column,
   CreateDateColumn,
@@ -6,6 +5,7 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
@@ -13,6 +13,7 @@ import {
 import { Category } from '../../categories/entities/category.entity.js';
 import { SellerProfile } from '../../sellers/entities/seller-profile.entity.js';
 import { ProductStatus } from '../enums/product-status.enum.js';
+import { ProductImage } from './product-image.entity.js';
 
 @Entity('products')
 @Index('idx_products_seller_status', ['seller', 'status'])
@@ -85,6 +86,8 @@ export class Product {
     type: 'timestamptz',
     nullable: true,
   })
+  @OneToMany(() => ProductImage, (productImage) => productImage.product)
+  images: ProductImage[];
   publishedAt: Date | null;
 
   @CreateDateColumn({
