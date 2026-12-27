@@ -19,12 +19,18 @@ export class CategoriesService {
   ) {}
 
   async create(dto: CreateCategoryDto) {
-    const existingCategory = await this.categoryRepository.findOne({
-      where: [
-        { name: dto.name },
-        { slug: dto.slug },
-      ],
-    });
+    const name = dto.name.trim();
+    const slug = dto.slug.trim().toLowerCase();
+
+    const existingCategory = await this.categoryRepository
+      .createQueryBuilder('category')
+      .where('LOWER(TRIM(category.name)) = LOWER(:name)', {
+        name,
+      })
+      .orWhere('LOWER(category.slug) = :slug', {
+        slug,
+      })
+      .getOne();
 
     if (existingCategory) {
       throw new ConflictException(
@@ -55,24 +61,39 @@ export class CategoriesService {
     }
 
     const category = this.categoryRepository.create({
-      name: dto.name,
-      slug: dto.slug,
-      description: dto.description ?? null,
+      name,
+      slug,
+      description: dto.description?.trim() || null,
       parent,
     });
 
-    const savedCategory =
-      await this.categoryRepository.save(category);
+    try {
+      const savedCategory =
+        await this.categoryRepository.save(category);
 
-    return {
-      id: savedCategory.id,
-      name: savedCategory.name,
-      slug: savedCategory.slug,
-      description: savedCategory.description,
-      parentId: savedCategory.parent?.id ?? null,
-      isActive: savedCategory.isActive,
-      createdAt: savedCategory.createdAt,
-    };
+      return {
+        id: savedCategory.id,
+        name: savedCategory.name,
+        slug: savedCategory.slug,
+        description: savedCategory.description,
+        parentId: savedCategory.parent?.id ?? null,
+        isActive: savedCategory.isActive,
+        createdAt: savedCategory.createdAt,
+      };
+    } catch (error: unknown) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === '23505'
+      ) {
+        throw new ConflictException(
+          'Ya existe una categoría con ese nombre o slug.',
+        );
+      }
+
+      throw error;
+    }
   }
 
   async findAll() {

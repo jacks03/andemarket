@@ -13,6 +13,8 @@ import { AuthModule } from './modules/auth/auth.module.js';
 
 import { CategoriesModule } from './modules/categories/categories.module.js';
 
+import { ProductsModule } from './modules/products/products.module.js';
+
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -58,6 +60,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     SellersModule,
     AuthModule,
     CategoriesModule,
+    ProductsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
