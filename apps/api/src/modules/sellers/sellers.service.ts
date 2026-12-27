@@ -29,62 +29,136 @@ export class SellersService {
     private readonly dataSource: DataSource,
   ) {}
 
-  async createApplication(userId: string, dto: CreateSellerApplicationDto) {
-    const existingApplication = await this.sellerApplicationRepository.findOne({
-      where: {
+async createApplication(userId: string, dto: CreateSellerApplicationDto) {
+  try {
+    return await this.dataSource.transaction(async (manager) => {
+      const applicationRepository =
+        manager.getRepository(SellerApplication);
+
+      const profileRepository = manager.getRepository(SellerProfile);
+
+      const roleRepository = manager.getRepository(Role);
+
+      const userRoleRepository = manager.getRepository(UserRole);
+
+      // 1. Comprobar si ya tiene un perfil de vendedor.
+      const existingProfile = await profileRepository.findOne({
+        where: {
+          user: {
+            id: userId,
+          },
+        },
+      });
+
+      if (existingProfile) {
+        throw new ConflictException(
+          'Ya tienes un perfil de vendedor registrado.',
+        );
+      }
+
+      // 2. Buscar el rol SELLER.
+      const sellerRole = await roleRepository.findOne({
+        where: {
+          name: 'SELLER',
+        },
+      });
+
+      if (!sellerRole) {
+        throw new InternalServerErrorException(
+          'No se encontró el rol SELLER.',
+        );
+      }
+
+      // 3. Comprobar si ya tiene asignado el rol SELLER.
+      const existingRole = await userRoleRepository.findOne({
+        where: {
+          userId,
+          roleId: sellerRole.id,
+        },
+      });
+
+      if (existingRole) {
+        throw new ConflictException(
+          'Ya tienes asignado el rol SELLER.',
+        );
+      }
+
+      // 4. Comprobar si tiene una solicitud pendiente.
+      const existingApplication = await applicationRepository.findOne({
+        where: {
+          user: {
+            id: userId,
+          },
+          status: 'PENDING',
+        },
+      });
+
+      if (existingApplication) {
+        throw new ConflictException(
+          'Ya tienes una solicitud de vendedor pendiente.',
+        );
+      }
+
+      // 5. Comprobar si anteriormente tuvo una solicitud aprobada.
+      const existingApprovedApplication =
+        await applicationRepository.findOne({
+          where: {
+            user: {
+              id: userId,
+            },
+            status: 'APPROVED',
+          },
+        });
+
+      if (existingApprovedApplication) {
+        throw new ConflictException(
+          'Ya tienes una solicitud de vendedor aprobada.',
+        );
+      }
+
+      // 6. Crear la solicitud.
+      const application = applicationRepository.create({
         user: {
           id: userId,
         },
+        businessName: dto.businessName.trim(),
+        description: dto.description?.trim() || null,
+        taxId: dto.taxId?.trim() || null,
+        phone: dto.phone?.trim() || null,
         status: 'PENDING',
-      },
-    });
+      });
 
-    if (existingApplication) {
+      const savedApplication =
+        await applicationRepository.save(application);
+
+      return {
+        message: 'Solicitud de vendedor registrada correctamente.',
+        application: {
+          id: savedApplication.id,
+          businessName: savedApplication.businessName,
+          status: savedApplication.status,
+          createdAt: savedApplication.createdAt,
+        },
+      };
+    });
+  } catch (error) {
+    // 7. Manejar duplicados detectados directamente por PostgreSQL.
+    if (
+      error instanceof Error &&
+      'driverError' in error &&
+      typeof error.driverError === 'object' &&
+      error.driverError !== null &&
+      'code' in error.driverError &&
+      error.driverError.code === '23505'
+    ) {
       throw new ConflictException(
         'Ya tienes una solicitud de vendedor pendiente.',
       );
     }
 
-    const existingApprovedApplication =
-      await this.sellerApplicationRepository.findOne({
-        where: {
-          user: {
-            id: userId,
-          },
-          status: 'APPROVED',
-        },
-      });
-
-    if (existingApprovedApplication) {
-      throw new ConflictException(
-        'Ya tienes una solicitud de vendedor aprobada.',
-      );
-    }
-
-    const application = this.sellerApplicationRepository.create({
-      user: {
-        id: userId,
-      },
-      businessName: dto.businessName.trim(),
-      description: dto.description?.trim() || null,
-      taxId: dto.taxId?.trim() || null,
-      phone: dto.phone?.trim() || null,
-      status: 'PENDING',
-    });
-
-    const savedApplication =
-      await this.sellerApplicationRepository.save(application);
-
-    return {
-      message: 'Solicitud de vendedor registrada correctamente.',
-      application: {
-        id: savedApplication.id,
-        businessName: savedApplication.businessName,
-        status: savedApplication.status,
-        createdAt: savedApplication.createdAt,
-      },
-    };
+    throw error;
   }
+}
 
   async getMyApplication(userId: string) {
     const application = await this.sellerApplicationRepository.findOne({
@@ -335,4 +409,6 @@ export class SellersService {
       };
     });
   }
+
+
 }
