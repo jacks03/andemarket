@@ -116,12 +116,38 @@ export class ProductsService {
   }
   async update(id: string, dto: UpdateProductDto, userId: string) {
     // 1. Buscar el producto y comprobar que pertenece al vendedor autenticado.
-    const product = await this.productRepository
-  .createQueryBuilder('product')
-  .innerJoin('product.seller', 'seller')
-  .where('product.id = :id', { id })
-  .andWhere('seller.userId = :userId', { userId })
-  .getOne();
+    // 1. Buscar el perfil del vendedor autenticado.
+    const seller = await this.sellerRepository.findOne({
+      where: {
+        user: {
+          id: userId,
+        },
+      },
+    });
+
+    if (!seller) {
+      throw new ForbiddenException('No tienes un perfil de vendedor aprobado.');
+    }
+
+    // 2. Buscar el producto y comprobar su propiedad.
+    const product = await this.productRepository.findOne({
+      where: {
+        id,
+        seller: {
+          id: seller.id,
+        },
+      },
+      relations: {
+        seller: true,
+        category: true,
+      },
+    });
+
+    if (!product) {
+      throw new NotFoundException(
+        'El producto no existe o no tienes permiso para modificarlo.',
+      );
+    }
 
     if (!product) {
       throw new NotFoundException(
@@ -212,60 +238,56 @@ export class ProductsService {
     }
   }
   async archive(id: string, userId: string) {
-  // 1. Buscar el perfil del vendedor usando el ID del usuario.
-  const seller = await this.sellerRepository.findOne({
-    where: {
-      user: {
-        id: userId,
+    // 1. Buscar el perfil del vendedor usando el ID del usuario.
+    const seller = await this.sellerRepository.findOne({
+      where: {
+        user: {
+          id: userId,
+        },
       },
-    },
-  });
+    });
 
-  // 2. Verificar que el usuario tenga un perfil de vendedor.
-  if (!seller) {
-    throw new ForbiddenException(
-      'No tienes un perfil de vendedor aprobado.',
-    );
-  }
+    // 2. Verificar que el usuario tenga un perfil de vendedor.
+    if (!seller) {
+      throw new ForbiddenException('No tienes un perfil de vendedor aprobado.');
+    }
 
-  // 3. Buscar el producto y comprobar que pertenece al vendedor.
-  const product = await this.productRepository.findOne({
-    where: {
-      id: id,
-      seller: {
-        id: seller.id,
+    // 3. Buscar el producto y comprobar que pertenece al vendedor.
+    const product = await this.productRepository.findOne({
+      where: {
+        id: id,
+        seller: {
+          id: seller.id,
+        },
       },
-    },
-  });
+    });
 
-  // 4. Verificar que el producto exista y pertenezca al vendedor.
-  if (!product) {
-    throw new NotFoundException(
-      'El producto no existe o no tienes permiso para archivarlo.',
-    );
-  }
+    // 4. Verificar que el producto exista y pertenezca al vendedor.
+    if (!product) {
+      throw new NotFoundException(
+        'El producto no existe o no tienes permiso para archivarlo.',
+      );
+    }
 
-  // 5. Comprobar que el producto todavía no esté archivado.
-  if (product.status === ProductStatus.ARCHIVED) {
-    throw new ConflictException(
-      'El producto ya se encuentra archivado.',
-    );
-  }
+    // 5. Comprobar que el producto todavía no esté archivado.
+    if (product.status === ProductStatus.ARCHIVED) {
+      throw new ConflictException('El producto ya se encuentra archivado.');
+    }
 
-  // 6. Cambiar el estado del producto.
-  product.status = ProductStatus.ARCHIVED;
+    // 6. Cambiar el estado del producto.
+    product.status = ProductStatus.ARCHIVED;
 
-  // 7. Guardar los cambios en PostgreSQL.
-  const archivedProduct = await this.productRepository.save(product);
+    // 7. Guardar los cambios en PostgreSQL.
+    const archivedProduct = await this.productRepository.save(product);
 
-  // 8. Devolver la información del producto archivado.
-  return {
-    id: archivedProduct.id,
-    name: archivedProduct.name,
-    status: archivedProduct.status,
-    updatedAt: archivedProduct.updatedAt,
-    message: 'Producto archivado correctamente.',
-  };
+    // 8. Devolver la información del producto archivado.
+    return {
+      id: archivedProduct.id,
+      name: archivedProduct.name,
+      status: archivedProduct.status,
+      updatedAt: archivedProduct.updatedAt,
+      message: 'Producto archivado correctamente.',
+    };
   }
   async findAll(dto: GetProductsDto) {
     const page = dto.page;
@@ -426,6 +448,4 @@ export class ProductsService {
       },
     };
   }
-
-
 }

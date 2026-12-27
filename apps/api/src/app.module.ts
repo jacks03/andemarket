@@ -14,6 +14,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 
 import { ProductsModule } from './modules/products/products.module.js';
+import { CloudinaryModule } from './common/cloudinary/cloudinary.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -61,6 +62,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AuthModule,
     CategoriesModule,
     ProductsModule,
+    CloudinaryModule,
   ],
   controllers: [AppController],
   providers: [AppService],

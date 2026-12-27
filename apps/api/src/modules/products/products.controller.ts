@@ -1,3 +1,4 @@
+
 import {
   Body,
   Controller,
@@ -9,11 +10,17 @@ import {
   Param,
   Patch,
   Delete,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+
+import { FileInterceptor } from '@nestjs/platform-express';
 
 import type { Request } from 'express';
 
 import { ProductsService } from './products.service.js';
+import { ProductImagesService } from './product-images.service.js';
+
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { GetProductsDto } from './dto/get-products.dto.js';
 import { GetMyProductsDto } from './dto/get-my-products.dto.js';
@@ -22,6 +29,13 @@ import { UpdateProductDto } from './dto/update-product.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../roles/guards/roles.guard.js';
 import { Roles } from '../roles/decorators/roles.decorator.js';
+
+interface UploadedImageFile {
+  buffer: Buffer;
+  mimetype: string;
+  size: number;
+  originalname: string;
+}
 
 type AuthenticatedRequest = Request & {
   user: {
@@ -33,14 +47,16 @@ type AuthenticatedRequest = Request & {
 
 @Controller('products')
 export class ProductsController {
-  constructor(private readonly productsService: ProductsService) {}
+  constructor(
+    private readonly productsService: ProductsService,
+    private readonly productImagesService: ProductImagesService,
+  ) {}
 
   @Get()
   findAll(@Query() dto: GetProductsDto) {
     return this.productsService.findAll(dto);
   }
 
-  // Primero las rutas específicas.
   @Get('my')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SELLER')
@@ -54,7 +70,29 @@ export class ProductsController {
     );
   }
 
-  // Después las rutas dinámicas.
+  @Post(':id/images')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SELLER')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: 5 * 1024 * 1024,
+        files: 1,
+      },
+    }),
+  )
+  uploadImage(
+    @Param('id') id: string,
+    @UploadedFile() file: UploadedImageFile,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.productImagesService.uploadImage(
+      id,
+      request.user.sub,
+      file,
+    );
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.productsService.findOne(id);
@@ -70,7 +108,7 @@ export class ProductsController {
     return this.productsService.create(dto, request.user.sub);
   }
 
-    @Patch(':id')
+  @Patch(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SELLER')
   update(
@@ -86,15 +124,15 @@ export class ProductsController {
   }
 
   @Delete(':id')
-@UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('SELLER')
-archive(
-  @Param('id') id: string,
-  @Req() request: AuthenticatedRequest,
-) {
-  return this.productsService.archive(
-    id,
-    request.user.sub,
-  );
-}
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SELLER')
+  archive(
+    @Param('id') id: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.productsService.archive(
+      id,
+      request.user.sub,
+    );
+  }
 }

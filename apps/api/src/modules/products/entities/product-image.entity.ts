@@ -9,6 +9,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
+import type { Relation } from 'typeorm';
 import { Product } from './product.entity.js';
 
 @Entity('product_images')
@@ -27,7 +28,7 @@ export class ProductImage {
   @JoinColumn({
     name: 'product_id',
   })
-  product: Product;
+  product: Relation<Product>;
 
   @Column({
     type: 'varchar',
