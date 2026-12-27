@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -21,6 +22,8 @@ import { Roles } from '../roles/decorators/roles.decorator.js';
 import type { AuthenticatedRequest } from '../auth/guards/jwt-auth.guard.js';
 
 import { RejectSellerApplicationDto } from './dto/reject-seller-application.dto.js';
+
+import { GetSellerApplicationsDto } from './dto/get-seller-applications.dto.js';
 
 @Controller('sellers')
 @UseGuards(JwtAuthGuard)
@@ -53,8 +56,8 @@ export class SellersController {
   @Get('applications')
   @UseGuards(RolesGuard)
   @Roles('ADMIN')
-  async getApplications() {
-    return this.sellersService.getApplications();
+  async getApplications(@Query() dto: GetSellerApplicationsDto) {
+    return this.sellersService.getApplications(dto);
   }
 
   @Patch('applications/:id/reject')

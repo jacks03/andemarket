@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, FindOptionsWhere } from 'typeorm';
 
 import { SellerApplication } from './entities/seller-application.entity.js';
 
@@ -20,6 +20,13 @@ import { User } from '../users/entities/user.entity.js';
 
 import { RejectSellerApplicationDto } from './dto/reject-seller-application.dto.js';
 
+import {
+  GetSellerApplicationsDto,
+} from './dto/get-seller-applications.dto.js';
+
+import {
+  SellerApplicationStatus,
+} from './dto/get-seller-applications.dto.js';
 @Injectable()
 export class SellersService {
   constructor(
@@ -194,8 +201,22 @@ async createApplication(userId: string, dto: CreateSellerApplicationDto) {
     };
   }
 
-  async getApplications() {
-    const applications = await this.sellerApplicationRepository.find({
+
+async getApplications(dto: GetSellerApplicationsDto) {
+  const page = dto.page ?? 1;
+  const limit = dto.limit ?? 10;
+
+  const skip = (page - 1) * limit;
+
+  const where: FindOptionsWhere<SellerApplication> = {};
+
+  if (dto.status) {
+    where.status = dto.status;
+  }
+
+  const [applications, total] =
+    await this.sellerApplicationRepository.findAndCount({
+      where,
       relations: {
         user: true,
         reviewedBy: true,
@@ -203,37 +224,43 @@ async createApplication(userId: string, dto: CreateSellerApplicationDto) {
       order: {
         createdAt: 'DESC',
       },
+      skip,
+      take: limit,
     });
 
-    return {
-      total: applications.length,
-      applications: applications.map((application) => ({
-        id: application.id,
-        businessName: application.businessName,
-        description: application.description,
-        taxId: application.taxId,
-        phone: application.phone,
-        status: application.status,
-        rejectionReason: application.rejectionReason,
-        reviewedAt: application.reviewedAt,
-        createdAt: application.createdAt,
-        updatedAt: application.updatedAt,
-        applicant: {
-          id: application.user.id,
-          firstName: application.user.firstName,
-          lastName: application.user.lastName,
-          email: application.user.email,
-        },
-        reviewer: application.reviewedBy
-          ? {
-              id: application.reviewedBy.id,
-              firstName: application.reviewedBy.firstName,
-              lastName: application.reviewedBy.lastName,
-            }
-          : null,
-      })),
-    };
-  }
+  return {
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+    applications: applications.map((application) => ({
+      id: application.id,
+      businessName: application.businessName,
+      description: application.description,
+      taxId: application.taxId,
+      phone: application.phone,
+      status: application.status,
+      rejectionReason: application.rejectionReason,
+      reviewedAt: application.reviewedAt,
+      createdAt: application.createdAt,
+      updatedAt: application.updatedAt,
+      applicant: {
+        id: application.user.id,
+        firstName: application.user.firstName,
+        lastName: application.user.lastName,
+        email: application.user.email,
+      },
+      reviewer: application.reviewedBy
+        ? {
+            id: application.reviewedBy.id,
+            firstName: application.reviewedBy.firstName,
+            lastName: application.reviewedBy.lastName,
+          }
+        : null,
+    })),
+  };
+}
+
 
   async approveApplication(applicationId: string, reviewerId: string) {
     return this.dataSource.transaction(async (manager) => {
