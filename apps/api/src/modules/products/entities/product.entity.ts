@@ -10,6 +10,8 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
+import type { Relation } from 'typeorm';
+
 import { Category } from '../../categories/entities/category.entity.js';
 import { SellerProfile } from '../../sellers/entities/seller-profile.entity.js';
 import { ProductStatus } from '../enums/product-status.enum.js';
@@ -87,7 +89,7 @@ export class Product {
     nullable: true,
   })
   @OneToMany(() => ProductImage, (productImage) => productImage.product)
-  images: ProductImage[];
+  images: Relation<ProductImage[]>;
   publishedAt: Date | null;
 
   @CreateDateColumn({
