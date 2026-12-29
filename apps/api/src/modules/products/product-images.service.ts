@@ -160,4 +160,47 @@ export class ProductImagesService {
       throw error;
     }
   }
+
+
+  async findProductImages(productId: string) {
+    // 1. Verificar que el producto exista y no esté archivado.
+    const product = await this.productRepository.findOne({
+      where: {
+        id: productId,
+        status: ProductStatus.ACTIVE,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (!product) {
+      throw new NotFoundException('Producto no encontrado.');
+    }
+
+    // 2. Obtener las imágenes ordenadas por posición.
+    const images = await this.productImageRepository.find({
+      where: {
+        product: {
+          id: productId,
+        },
+      },
+      order: {
+        position: 'ASC',
+        createdAt: 'ASC',
+      },
+    });
+
+    // 3. Devolver los datos públicos de las imágenes.
+    return images.map((image) => ({
+      id: image.id,
+      productId,
+      url: image.url,
+      altText: image.altText,
+      position: image.position,
+      isPrimary: image.isPrimary,
+      createdAt: image.createdAt,
+    }));
+  }
+
 }
