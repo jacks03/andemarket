@@ -98,6 +98,13 @@ export class ProductsController {
     return this.productsService.findOne(id);
   }
 
+
+  @Get(':id/images')
+  findProductImages(@Param('id') id: string) {
+    return this.productImagesService.findProductImages(id);
+  }
+
+
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SELLER')
