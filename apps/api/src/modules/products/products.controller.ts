@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -64,10 +63,7 @@ export class ProductsController {
     @Query() dto: GetMyProductsDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.productsService.findMyProducts(
-      dto,
-      request.user.sub,
-    );
+    return this.productsService.findMyProducts(dto, request.user.sub);
   }
 
   @Post(':id/images')
@@ -86,11 +82,7 @@ export class ProductsController {
     @UploadedFile() file: UploadedImageFile,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.productImagesService.uploadImage(
-      id,
-      request.user.sub,
-      file,
-    );
+    return this.productImagesService.uploadImage(id, request.user.sub, file);
   }
 
   @Get(':id')
@@ -98,20 +90,15 @@ export class ProductsController {
     return this.productsService.findOne(id);
   }
 
-
   @Get(':id/images')
   findProductImages(@Param('id') id: string) {
     return this.productImagesService.findProductImages(id);
   }
 
-
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SELLER')
-  create(
-    @Body() dto: CreateProductDto,
-    @Req() request: AuthenticatedRequest,
-  ) {
+  create(@Body() dto: CreateProductDto, @Req() request: AuthenticatedRequest) {
     return this.productsService.create(dto, request.user.sub);
   }
 
@@ -123,23 +110,20 @@ export class ProductsController {
     @Body() dto: UpdateProductDto,
     @Req() request: AuthenticatedRequest,
   ) {
-    return this.productsService.update(
-      id,
-      dto,
-      request.user.sub,
-    );
+    return this.productsService.update(id, dto, request.user.sub);
   }
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('SELLER')
-  archive(
-    @Param('id') id: string,
-    @Req() request: AuthenticatedRequest,
-  ) {
-    return this.productsService.archive(
-      id,
-      request.user.sub,
-    );
+  archive(@Param('id') id: string, @Req() request: AuthenticatedRequest) {
+    return this.productsService.archive(id, request.user.sub);
+  }
+
+  @Patch(':id/publish')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('SELLER')
+  publish(@Param('id') id: string, @Req() request: AuthenticatedRequest) {
+    return this.productsService.publish(id, request.user.sub);
   }
 }

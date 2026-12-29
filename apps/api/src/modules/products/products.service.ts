@@ -19,6 +19,8 @@ import { Category } from '../categories/entities/category.entity.js';
 import { GetProductsDto } from './dto/get-products.dto.js';
 import { GetMyProductsDto } from './dto/get-my-products.dto.js';
 
+import { ProductImage } from './entities/product-image.entity.js';
+
 @Injectable()
 export class ProductsService {
   constructor(
@@ -30,6 +32,9 @@ export class ProductsService {
 
     @InjectRepository(Category)
     private readonly categoryRepository: Repository<Category>,
+
+    @InjectRepository(ProductImage)
+    private readonly productImageRepository: Repository<ProductImage>,
   ) {}
 
   async create(dto: CreateProductDto, userId: string) {
@@ -289,6 +294,110 @@ export class ProductsService {
       message: 'Producto archivado correctamente.',
     };
   }
+
+
+  async publish(id: string, userId: string) {
+    // 1. Buscar el perfil del vendedor autenticado.
+    const seller = await this.sellerRepository.findOne({
+      where: {
+        user: {
+          id: userId,
+        },
+      },
+    });
+
+    if (!seller) {
+      throw new ForbiddenException(
+        'No tienes un perfil de vendedor aprobado.',
+      );
+    }
+
+    // 2. Buscar el producto y verificar su propietario.
+    const product = await this.productRepository.findOne({
+      where: {
+        id,
+        seller: {
+          id: seller.id,
+        },
+      },
+      relations: {
+        category: true,
+      },
+    });
+
+    if (!product) {
+      throw new NotFoundException(
+        'El producto no existe o no tienes permiso para publicarlo.',
+      );
+    }
+
+    // 3. Verificar el estado actual.
+    if (product.status === ProductStatus.ACTIVE) {
+      throw new ConflictException('El producto ya está publicado.');
+    }
+
+    if (product.status !== ProductStatus.DRAFT) {
+      throw new ConflictException(
+        'Solo se pueden publicar productos en estado DRAFT.',
+      );
+    }
+
+    // 4. Verificar que la categoría esté activa.
+    if (!product.category.isActive) {
+      throw new ConflictException(
+        'No puedes publicar un producto de una categoría inactiva.',
+      );
+    }
+
+    // 5. Verificar que el producto tenga imágenes.
+    const imageCount = await this.productImageRepository.count({
+      where: {
+        product: {
+          id: product.id,
+        },
+      },
+    });
+
+    if (imageCount === 0) {
+      throw new ConflictException(
+        'Debes agregar al menos una imagen antes de publicar el producto.',
+      );
+    }
+
+    // 6. Verificar que exista una imagen principal.
+    const primaryImage = await this.productImageRepository.findOne({
+      where: {
+        product: {
+          id: product.id,
+        },
+        isPrimary: true,
+      },
+    });
+
+    if (!primaryImage) {
+      throw new ConflictException(
+        'El producto debe tener una imagen principal.',
+      );
+    }
+
+    // 7. Publicar el producto.
+    product.status = ProductStatus.ACTIVE;
+    product.publishedAt = new Date();
+
+    const publishedProduct = await this.productRepository.save(product);
+
+    // 8. Devolver la información pública.
+    return {
+      id: publishedProduct.id,
+      name: publishedProduct.name,
+      slug: publishedProduct.slug,
+      status: publishedProduct.status,
+      publishedAt: publishedProduct.publishedAt,
+      message: 'Producto publicado correctamente.',
+    };
+  }
+
+
   async findAll(dto: GetProductsDto) {
     const page = dto.page;
     const limit = dto.limit;

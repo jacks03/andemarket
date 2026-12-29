@@ -83,14 +83,15 @@ export class Product {
   })
   category: Category;
 
-  @Column({
+    @Column({
     name: 'published_at',
     type: 'timestamptz',
     nullable: true,
   })
+  publishedAt: Date | null;
+
   @OneToMany(() => ProductImage, (productImage) => productImage.product)
   images: Relation<ProductImage[]>;
-  publishedAt: Date | null;
 
   @CreateDateColumn({
     name: 'created_at',
